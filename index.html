@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>108 Parshvanath Tirth Map</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--color-bg-primary);
+            color: var(--color-text-primary);
+        }
+
+        :root {
+            --color-bg-primary: #faf9f6;
+            --color-text-primary: #134252;
+            --color-primary: #2180a1;
+            --color-primary-hover: #1d6e80;
+            --color-success: #2b808d;
+            --color-border: rgba(94, 82, 64, 0.2);
+            --color-card-bg: #ffffff;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            gap: 0;
+        }
+
+        .sidebar {
+            width: 320px;
+            background: var(--color-card-bg);
+            border-right: 1px solid var(--color-border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .header {
+            padding: 20px;
+            border-bottom: 1px solid var(--color-border);
+            background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-hover) 100%);
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            gap: 10px;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .stat-number {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 2px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #fff;
+            transition: width 0.3s ease;
+        }
+
+        .controls {
+            padding: 15px;
+            border-bottom: 1px solid var(--color-border);
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-small {
+            flex: 1;
+            padding: 8px 12px;
+            background: var(--color-primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-small:hover {
+            background: var(--color-primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-small:active {
+            transform: translateY(0);
+        }
+
+        .search-box {
+            padding: 12px;
+            border: 1px solid var(--color-border);
+            border-radius: 6px;
+            font-size: 13px;
+            width: 100%;
+            color: var(--color-text-primary);
+            background: #f9f8f5;
+            transition: all 0.2s;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(33, 128, 141, 0.1);
+        }
+
+        .tirth-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .tirth-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #f5f4f1;
+            border: 1px solid var(--color-border);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+
+        .tirth-item:hover {
+            background: #efefed;
+            transform: translateX(4px);
+        }
+
+        .tirth-item.visited {
+            background: rgba(43, 128, 141, 0.08);
+            border-left-color: var(--color-success);
+        }
+
+        .tirth-item.active {
+            background: var(--color-primary);
+            color: white;
+            border-left-color: white;
+        }
+
+        .tirth-name {
+            font-weight: 600;
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+
+        .tirth-location {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .tirth-item.active .tirth-location {
+            opacity: 0.9;
+        }
+
+        .checkbox {
+            float: right;
+            cursor: pointer;
+            margin-top: -2px;
+        }
+
+        .map-container {
+            flex: 1;
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-marker-icon {
+            background: var(--color-primary);
+            border: 2px solid white;
+            color: white;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(19, 66, 82, 0.3);
+            transition: all 0.2s;
+        }
+
+        .map-marker-icon:hover {
+            transform: scale(1.15);
+            box-shadow: 0 4px 12px rgba(19, 66, 82, 0.4);
+        }
+
+        .map-marker-icon.visited {
+            background: var(--color-success);
+        }
+
+        .leaflet-popup-content-wrapper {
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            border: none;
+        }
+
+        .popup-content {
+            font-size: 13px;
+            padding: 0;
+        }
+
+        .popup-header {
+            background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-hover) 100%);
+            color: white;
+            padding: 10px 12px;
+            border-radius: 6px 6px 0 0;
+            font-weight: 600;
+        }
+
+        .popup-body {
+            padding: 12px;
+            color: var(--color-text-primary);
+        }
+
+        .popup-history {
+            margin: 8px 0 0 0;
+            padding: 8px 0 0 0;
+            border-top: 1px solid var(--color-border);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .popup-history h4 {
+            font-size: 13px;
+            margin-bottom: 6px;
+            color: var(--color-primary);
+        }
+
+        .popup-button {
+            margin-top: 10px;
+            padding: 6px 12px;
+            background: var(--color-primary);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            width: 100%;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .popup-button:hover {
+            background: var(--color-primary-hover);
+        }
+
+        .popup-button.visited {
+            background: var(--color-success);
+        }
+
+        .info-panel {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            font-size: 12px;
+            max-width: 200px;
+            z-index: 400;
+        }
+
+        .legend {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--color-primary);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .legend-marker {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .legend-marker.unvisited {
+            background: var(--color-primary);
+        }
+
+        .legend-marker.visited {
+            background: var(--color-success);
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                max-height: 40%;
+                border-right: none;
+                border-bottom: 1px solid var(--color-border);
+            }
+
+            .container {
+                flex-direction: column;
+            }
+
+            .tirth-list {
+                height: auto;
+                max-height: 200px;
+            }
+
+            .info-panel {
+                bottom: 10px;
+                right: 10px;
+                font-size: 11px;
+                padding: 10px 12px;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--color-border);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(94, 82, 64, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="header">
+                <h1>🛕 108 Parshvanath Tirth</h1>
+                <div class="stats">
+                    <div class="stat-item">
+                        <span>Visited:</span>
+                        <span class="stat-number" id="visitedCount">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>Remaining:</span>
+                        <span class="stat-number" id="remainingCount">108</span>
+                    </div>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn-small" id="clearAllBtn">Clear All</button>
+                <input type="text" class="search-box" id="searchBox" placeholder="Search tirth...">
+            </div>
+
+            <div class="tirth-list" id="tirthList"></div>
+        </div>
+
+        <div class="map-container">
+            <div id="map"></div>
+            <div class="info-panel">
+                <div class="legend">Map Legend</div>
+                <div class="legend-item">
+                    <div class="legend-marker unvisited"></div>
+                    <span>Not Visited</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-marker visited"></div>
+                    <span>Visited</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script>
+        // 108 Parshvanath Tirths with coordinates and details
+        const tirths = [
+            { id: 1, name: "Shankheshwar Parshvanath", location: "Shankheshwar, Patan, Gujarat", lat: 23.508139, lng: 71.787667, state: "Gujarat", history: "One of the most sacred sites, believed to be described in ancient scriptures as Shankhapur. The temple was renovated in 1098 CE. Features a white marble idol of Lord Parshvanath dating back centuries." },
+            { id: 2, name: "Jirawala Parshvanath", location: "Jirawala, Sirohi, Rajasthan", lat: 24.673972, lng: 72.493, state: "Rajasthan", history: "A significant Shvetambara pilgrimage center with 108 idols of Parshvanatha in various shrines. The main idol is believed to be made using a mixture of milk and sand. Built around 1134 AD." },
+            { id: 3, name: "Shankhla Parshvanath", location: "Shankalpur, Mehsana, Gujarat", lat: 23.717644, lng: 72.268333, state: "Gujarat", history: "Located in North Gujarat, this tirth is dedicated to Lord Parshvanath and holds spiritual significance for pilgrims seeking blessings." },
+            { id: 4, name: "Muleva Parshvanath", location: "Ahmedabad, Gujarat", lat: 23.029578, lng: 72.514726, state: "Gujarat", history: "An urban Jain tirth in Ahmedabad, serving the local community with facilities for worship and pilgrimage." },
+            { id: 5, name: "Manmohan Parshvanath", location: "Kamboi, Mehsana, Gujarat", lat: 23.757544, lng: 72.253667, state: "Gujarat", history: "A revered tirth in North Gujarat with ancient roots. Known for its serene atmosphere and devoted congregation." },
+            { id: 6, name: "Kalyan Parshvanath", location: "Visnagar, Mehsana, Gujarat", lat: 23.725833, lng: 72.500833, state: "Gujarat", history: "An important pilgrimage site in Visnagar with strong community support and regular spiritual activities." },
+            { id: 7, name: "Gambhira Parshvanath", location: "Gambhu, Mehsana, Gujarat", lat: 23.704722, lng: 72.249167, state: "Gujarat", history: "Located in the Mehsana district, this tirth is known for its devotional atmosphere and pilgrim facilities." },
+            { id: 8, name: "Ananda Parshvanath", location: "Umbari, Banaskantha, Gujarat", lat: 23.928333, lng: 72.393333, state: "Gujarat", history: "A sacred site in North Gujarat dedicated to Lord Parshvanath, attracting devotees throughout the year." },
+            { id: 9, name: "Pallaviya Parshvanath", location: "Palanpur, Banaskantha, Gujarat", lat: 24.153889, lng: 72.416389, state: "Gujarat", history: "An ancient tirth in Palanpur with traditional architecture and deep spiritual roots." },
+            { id: 10, name: "Bhiladiya Parshvanath", location: "Bhildi, Banaskantha, Gujarat", lat: 24.013611, lng: 72.323056, state: "Gujarat", history: "Located near Palanpur in the Banaskantha district, this tirth is revered by local communities." },
+            { id: 11, name: "Dosla Parshvanath", location: "Dhota Saklana, Banaskantha, Gujarat", lat: 24.066111, lng: 72.071944, state: "Gujarat", history: "An important tirth in the Banaskantha region with ancient religious significance." },
+            { id: 12, name: "Muhari Parshvanath", location: "Tintoi, Sabarkantha, Gujarat", lat: 23.8, lng: 72.716667, state: "Gujarat", history: "A tirth in the Sabarkantha district known for its spiritual importance and pilgrim accommodation." },
+            { id: 13, name: "Posina Parshvanath", location: "Nana Posina, Sabarkantha, Gujarat", lat: 23.876389, lng: 72.785278, state: "Gujarat", history: "Located in the scenic Sabarkantha region, this tirth attracts devotees seeking spiritual enlightenment." },
+            { id: 14, name: "Vighnapahaar Parshvanath", location: "Mota Posina, Sabarkantha, Gujarat", lat: 23.883889, lng: 72.783056, state: "Gujarat", history: "A significant tirth in Sabarkantha with facilities for pilgrims and regular religious ceremonies." },
+            { id: 15, name: "Bhuvan Parshvanath", location: "Khambhat, Anand, Gujarat", lat: 22.316667, lng: 72.633333, state: "Gujarat", history: "One of the prominent Parshvanath tirths in Gujarat with ancient temple structures and community support." },
+            { id: 16, name: "Sthambhan Parshvanath", location: "Khambhat, Anand, Gujarat", lat: 22.32, lng: 72.635, state: "Gujarat", history: "Located in the historic city of Khambhat, known for its traditional Jain architecture." },
+            { id: 17, name: "Kansari Parshvanath", location: "Khambhat, Anand, Gujarat", lat: 22.315, lng: 72.634, state: "Gujarat", history: "An important tirth in the Khambhat region serving the local Jain community." },
+            { id: 18, name: "Somchintamani Parshvanath", location: "Khambhat, Anand, Gujarat", lat: 22.318, lng: 72.636, state: "Gujarat", history: "A revered tirth in Khambhat with spiritual significance and excellent pilgrim facilities." },
+            { id: 19, name: "Vimal Parshvanath", location: "Chhani, Vadodara, Gujarat", lat: 22.221944, lng: 73.025278, state: "Gujarat", history: "Located near Vadodara, this tirth is known for its dedication to Lord Parshvanath." },
+            { id: 20, name: "Vighnahara Parshvanath", location: "Rander, Surat, Gujarat", lat: 21.178889, lng: 72.812222, state: "Gujarat", history: "A prominent tirth in Surat with ancient roots and significant cultural heritage." },
+            { id: 21, name: "Suraj Mandan Parshvanath", location: "Surat, Gujarat", lat: 21.165, lng: 72.831, state: "Gujarat", history: "An important pilgrimage center in Surat dedicated to Lord Parshvanath." },
+            { id: 22, name: "Sahastrafana Parshvanath", location: "Surat, Gujarat", lat: 21.17, lng: 72.833, state: "Gujarat", history: "A significant tirth in Surat with devoted following and regular spiritual activities." },
+            { id: 23, name: "Navsari Parshvanath", location: "Navsari, Valsad, Gujarat", lat: 20.941389, lng: 72.966389, state: "Gujarat", history: "Located in Navsari, this tirth serves the southern Gujarat region with spiritual guidance." },
+            { id: 24, name: "Dukhbhanjan Parshvanath", location: "Surat, Gujarat", lat: 21.172, lng: 72.832, state: "Gujarat", history: "A tirth in Surat known for its healing and spiritual significance." },
+            { id: 25, name: "Umarvadi Parshvanath", location: "Surat, Gujarat", lat: 21.169, lng: 72.835, state: "Gujarat", history: "An ancient tirth in Surat with traditional temple architecture." },
+            { id: 26, name: "Parshvanath Tirth (Dabhoi)", location: "Dabhoi, Vadodara, Gujarat", lat: 22.179444, lng: 73.385278, state: "Gujarat", history: "Located in Dabhoi, this tirth is dedicated to Lord Parshvanath with traditional worship practices." },
+            { id: 27, name: "Lodhan Parshvanath", location: "Dabhoi, Vadodara, Gujarat", lat: 22.181, lng: 73.387, state: "Gujarat", history: "A significant tirth in Dabhoi with ancient temple structures." },
+            { id: 28, name: "Kalhara Parshvanath", location: "Bharuch, Gujarat", lat: 21.638889, lng: 72.99, state: "Gujarat", history: "An important tirth in Bharuch dedicated to Lord Parshvanath." },
+            { id: 29, name: "Manorathkalpadrum Parshvanath", location: "Palitana, Bhavnagar, Gujarat", lat: 22.136389, lng: 71.825556, state: "Gujarat", history: "Located near the sacred Palitana Tirth, one of the holiest Jain pilgrimage sites in India." },
+            { id: 30, name: "Vanchara Parashwanath", location: "Vanchhara, Gujarat", lat: 22.081389, lng: 71.883611, state: "Gujarat", history: "A coastal tirth in Saurashtra region with traditional significance." },
+            { id: 31, name: "Bhakti Parashwanath (Shankheshwar)", location: "Shankheshwar, Patan, Gujarat", lat: 23.505556, lng: 71.785, state: "Gujarat", history: "Part of the Shankheshwar temple complex, housing the 108 Parshwanath Bhaktivihar with modern facilities." },
+            { id: 32, name: "Dokadiya Parshvanath", location: "Prabhas Patan, Junagadh, Gujarat", lat: 21.627222, lng: 70.180278, state: "Gujarat", history: "Located near the sacred Somnath temple in Saurashtra, this tirth holds great significance." },
+            { id: 33, name: "Chorvadi Parshvanath", location: "Chorvad, Junagadh, Gujarat", lat: 21.567778, lng: 70.154167, state: "Gujarat", history: "A historic tirth in Saurashtra with traditional temple architecture." },
+            { id: 34, name: "Navpallav Parshvanath", location: "Mangrole, Junagadh, Gujarat", lat: 21.649444, lng: 70.123889, state: "Gujarat", history: "Located in Saurashtra region with deep spiritual roots." },
+            { id: 35, name: "Amrutjara Parshwanath", location: "Bhanvad, Gujarat", lat: 21.741389, lng: 70.258056, state: "Gujarat", history: "A tirth in the coastal region of Saurashtra." },
+            { id: 36, name: "Bareja Parshvanath", location: "Barej, Porbandar, Gujarat", lat: 21.626944, lng: 69.675833, state: "Gujarat", history: "Located in the Porbandar district of Saurashtra." },
+            { id: 37, name: "Saptfana Parshvanath", location: "Moti Bhansaal, Jamnagar, Gujarat", lat: 21.960556, lng: 70.061111, state: "Gujarat", history: "A tirth in the Jamnagar region of Saurashtra." },
+            { id: 38, name: "Bhabha Parshvanath", location: "Jamnagar, Gujarat", lat: 22.470556, lng: 70.071944, state: "Gujarat", history: "An important tirth in Jamnagar with community support." },
+            { id: 39, name: "Navkhanda Parshvanath", location: "Ghogha, Bhavnagar, Gujarat", lat: 21.765833, lng: 71.563333, state: "Gujarat", history: "Located on the coast of Bhavnagar with scenic surroundings." },
+            { id: 40, name: "Bhadreshwar Parshvanath", location: "Bhadreshwar, Kutch, Gujarat", lat: 23.729444, lng: 69.621111, state: "Gujarat", history: "A tirth in the Kutch region with traditional significance." },
+            { id: 41, name: "Suthari Parshvanath", location: "Suthari, Kutch, Gujarat", lat: 23.571667, lng: 69.256389, state: "Gujarat", history: "Located in the Kutch district with ancient roots." },
+            { id: 42, name: "Kalikund Parshvanath", location: "Dholka, Ahmedabad, Gujarat", lat: 23.06, lng: 72.166667, state: "Gujarat", history: "A tirth near Ahmedabad with spiritual significance." },
+            { id: 43, name: "Sanvara Parashwanath", location: "Borsad, Anand, Gujarat", lat: 22.42, lng: 72.82, state: "Gujarat", history: "Located in the Anand region with traditional temple architecture." },
+            { id: 44, name: "Charup Parshvanath", location: "Charup, Patan, Gujarat", lat: 23.56, lng: 72.04, state: "Gujarat", history: "A tirth in the Patan district with ancient significance." },
+            { id: 45, name: "Chanasma Parshvanath", location: "Chanasma, Patan, Gujarat", lat: 23.666667, lng: 72.416667, state: "Gujarat", history: "Located in Chanasma with community support and facilities." },
+            { id: 46, name: "Koka Parshvanath", location: "Patan, Gujarat", lat: 23.845556, lng: 72.130278, state: "Gujarat", history: "An important tirth in the historic city of Patan." },
+            { id: 47, name: "Panchasara Parshvanath", location: "Patan, Gujarat", lat: 23.84, lng: 72.128, state: "Gujarat", history: "A significant tirth in Patan with traditional practices." },
+            { id: 48, name: "Vadi Parshvanath", location: "Patan, Gujarat", lat: 23.846, lng: 72.129, state: "Gujarat", history: "Located in the historic Patan region." },
+            { id: 49, name: "Bhidbhanjan Parshvanath", location: "Kheda, Gujarat", lat: 22.755556, lng: 72.626389, state: "Gujarat", history: "A tirth in the Kheda district with spiritual significance." },
+            { id: 50, name: "Vaadi Parshvanath", location: "Ahmedabad, Gujarat", lat: 23.03, lng: 72.52, state: "Gujarat", history: "Located in Ahmedabad with easy accessibility for devotees." },
+            { id: 51, name: "Hrinkar Parshvanath", location: "Ahmedabad, Gujarat", lat: 23.04, lng: 72.51, state: "Gujarat", history: "An urban tirth in Ahmedabad serving the city's Jain community." },
+            { id: 52, name: "Sukhsagar Parshvanath", location: "Ahmedabad, Gujarat", lat: 23.029, lng: 72.516, state: "Gujarat", history: "Located in Ahmedabad with modern facilities." },
+            { id: 53, name: "Shamla Parshvanath", location: "Ahmedabad, Gujarat", lat: 23.041, lng: 72.509, state: "Gujarat", history: "An important tirth in Ahmedabad's old city." },
+            { id: 54, name: "Padmavati Parshvanath", location: "Naroda, Ahmedabad, Gujarat", lat: 23.087222, lng: 72.646389, state: "Gujarat", history: "Located in Naroda with excellent pilgrim facilities." },
+            { id: 55, name: "Ajahara Parshvanath", location: "Ajahara, Junagadh, Gujarat", lat: 21.626389, lng: 70.368056, state: "Gujarat", history: "A tirth in Junagadh region with traditional significance." },
+            { id: 56, name: "Sherisa Parshvanath", location: "Sherisa, Gandhinagar, Gujarat", lat: 23.308889, lng: 72.626389, state: "Gujarat", history: "Located in Gandhinagar region with community support." },
+            { id: 57, name: "Sfulling Parshvanath", location: "Vijapur, Mehsana, Gujarat", lat: 23.76, lng: 72.45, state: "Gujarat", history: "A tirth in the Vijapur region of North Gujarat." },
+            { id: 58, name: "Nagfana Parshvanath", location: "Vihar, Mehsana, Gujarat", lat: 23.736389, lng: 72.494444, state: "Gujarat", history: "Located in the Vijapur taluka of Mehsana." },
+            { id: 59, name: "Gadaliya Parshvanath", location: "Mandal, Viramgam, Gujarat", lat: 23.386667, lng: 72.153333, state: "Gujarat", history: "A tirth in the Viramgam area of Gujarat." },
+            { id: 60, name: "Vadali Parshvanath", location: "Vadali, Sabarkantha, Gujarat", lat: 23.8, lng: 72.6, state: "Gujarat", history: "Located in Sabarkantha region." },
+            { id: 61, name: "Jirawala Parshvanath", location: "Jirawala, Sirohi, Rajasthan", lat: 24.673972, lng: 72.493, state: "Rajasthan", history: "Rajasthan's significant Parshvanath tirth with 108 sub-shrines." },
+            { id: 62, name: "Nageshwar Parshvanath", location: "Unhel, Rajasthan", lat: 25.208333, lng: 75.233333, state: "Rajasthan", history: "An important tirth in Rajasthan with healing significance." },
+            { id: 63, name: "Jaisalmer Parshvanath", location: "Jaisalmer, Rajasthan", lat: 26.912383, lng: 70.915493, state: "Rajasthan", history: "Located in the golden city of Jaisalmer." },
+            { id: 64, name: "Kumkumrole Parshvanath", location: "Jalore, Rajasthan", lat: 25.888333, lng: 73.121944, state: "Rajasthan", history: "A tirth in Jalore with ancient roots." },
+            { id: 65, name: "Ashapuran Parshvanath", location: "Nun, Sirohi, Rajasthan", lat: 25.079722, lng: 75.044167, state: "Rajasthan", history: "Located in Sirohi district." },
+            { id: 66, name: "Sirodiya Parshvanath", location: "Sirodi, Sirohi, Rajasthan", lat: 25.013056, lng: 75.069444, state: "Rajasthan", history: "A historic tirth in Sirohi." },
+            { id: 67, name: "Mirpur Parshvanath", location: "Mirpur, Sirohi, Rajasthan", lat: 25.02, lng: 74.936667, state: "Rajasthan", history: "Located in Sirohi region." },
+            { id: 68, name: "Posaliya Parshvanath", location: "Posaliya, Sirohi, Rajasthan", lat: 25.093889, lng: 74.860278, state: "Rajasthan", history: "A tirth in Sirohi district." },
+            { id: 69, name: "Kachholi Parshvanath", location: "Kachholi, Sirohi, Rajasthan", lat: 25.116667, lng: 74.958333, state: "Rajasthan", history: "Located in Sirohi region." },
+            { id: 70, name: "Dada Parshvanath", location: "Mori Beda, Sirohi, Rajasthan", lat: 25.143056, lng: 75.105556, state: "Rajasthan", history: "A historic tirth in Sirohi." },
+            { id: 71, name: "Sesali Parshvanath", location: "Sesali, Pali, Rajasthan", lat: 25.361944, lng: 73.265278, state: "Rajasthan", history: "Located in Pali district." },
+            { id: 72, name: "Ranakpur Parshvanath", location: "Ranakpur, Pali, Rajasthan", lat: 25.363056, lng: 73.276389, state: "Rajasthan", history: "Near the famous Ranakpur temple with breathtaking architecture." },
+            { id: 73, name: "Sogatiya Parshvanath", location: "Narlai, Pali, Rajasthan", lat: 25.344167, lng: 73.355556, state: "Rajasthan", history: "Located in Pali with scenic surroundings." },
+            { id: 74, name: "Varkana Parshvanath", location: "Varkana, Pali, Rajasthan", lat: 25.348333, lng: 73.368889, state: "Rajasthan", history: "A tirth in Pali region." },
+            { id: 75, name: "Navalakha Parshvanath", location: "Pali, Rajasthan", lat: 25.783333, lng: 73.316667, state: "Rajasthan", history: "Located in Pali district." },
+            { id: 76, name: "Mandovara Parshvanath", location: "Mundava, Pali, Rajasthan", lat: 25.618889, lng: 73.386111, state: "Rajasthan", history: "A historic tirth in Pali." },
+            { id: 77, name: "Swayambhu Parshvanath", location: "Kaparada, Jodhpur, Rajasthan", lat: 26.451389, lng: 72.986389, state: "Rajasthan", history: "Located in Jodhpur with spiritual significance." },
+            { id: 78, name: "Falvruddhi Parshvanath", location: "Merta Road, Nagaur, Rajasthan", lat: 26.486389, lng: 74.268889, state: "Rajasthan", history: "A tirth in Nagaur region." },
+            { id: 79, name: "Vijay Chintamani Parshvanath", location: "Merta City, Nagaur, Rajasthan", lat: 26.479722, lng: 74.269444, state: "Rajasthan", history: "Located in Nagaur district." },
+            { id: 80, name: "Ravan Parshvanath", location: "Alwar, Rajasthan", lat: 27.573889, lng: 76.625833, state: "Rajasthan", history: "A tirth in the historic city of Alwar." },
+            { id: 81, name: "Vahi Parshvanath", location: "Vahi, Mandsaur, Madhya Pradesh", lat: 23.063056, lng: 75.745833, state: "Madhya Pradesh", history: "Located in Mandsaur with traditional significance." },
+            { id: 82, name: "Avanti Parshvanath", location: "Ujjain, Madhya Pradesh", lat: 23.173611, lng: 75.778056, state: "Madhya Pradesh", history: "Located in the sacred city of Ujjain." },
+            { id: 83, name: "Aloukik Parshvanath", location: "Talod, Ujjain, Madhya Pradesh", lat: 23.4, lng: 75.9, state: "Madhya Pradesh", history: "A tirth in Ujjain district." },
+            { id: 84, name: "Kukadeshwar Parshvanath", location: "Kukadeshwar, Nimach, Madhya Pradesh", lat: 23.395833, lng: 75.265278, state: "Madhya Pradesh", history: "Located in Nimach district." },
+            { id: 85, name: "Makshi Parshvanath", location: "Makshi, Shajapur, Madhya Pradesh", lat: 23.405, lng: 75.175, state: "Madhya Pradesh", history: "A tirth in Shajapur district." },
+            { id: 86, name: "Kalpadrum Parshvanath", location: "Mathura, Uttar Pradesh", lat: 27.503889, lng: 77.673056, state: "Uttar Pradesh", history: "Located in the sacred city of Mathura." },
+            { id: 87, name: "Varanasi Parshvanath", location: "Varanasi, Uttar Pradesh", lat: 25.324444, lng: 82.989444, state: "Uttar Pradesh", history: "An important tirth in the holy city of Varanasi." },
+            { id: 88, name: "Godiji Parshvanath", location: "Pydhuni, Mumbai, Maharashtra", lat: 18.958333, lng: 72.819444, state: "Maharashtra", history: "Located in the heart of Mumbai with modern facilities." },
+            { id: 89, name: "Chitamani Parshvanath", location: "Nasik, Maharashtra", lat: 19.999444, lng: 73.774722, state: "Maharashtra", history: "An important tirth in Nasik near sacred Godavari." },
+            { id: 90, name: "Manas Mandir Parshvanath", location: "Asangaon, Maharashtra", lat: 19.43, lng: 73.38, state: "Maharashtra", history: "Located in Asangaon." },
+            { id: 91, name: "Antariksh Parshvanath", location: "Shirpur, Washim, Maharashtra", lat: 20.802222, lng: 75.218889, state: "Maharashtra", history: "A tirth in Washim district." },
+            { id: 92, name: "Jagvallabh Parshvanath", location: "Kumbhojgiri, Kolhapur, Maharashtra", lat: 16.697222, lng: 74.253889, state: "Maharashtra", history: "Located on a scenic hill in Kolhapur." },
+            { id: 93, name: "Girua Parshvanath", location: "Amalner, Jalgaon, Maharashtra", lat: 21.673889, lng: 75.256667, state: "Maharashtra", history: "A tirth in Jalgaon region." },
+            { id: 94, name: "Manovanchhit Parshvanath", location: "Ner, Dhulia, Maharashtra", lat: 20.926111, lng: 75.163889, state: "Maharashtra", history: "Located in Dhulia district." },
+            { id: 95, name: "Bhadravati Parshvanath", location: "Bhadravati, Maharashtra", lat: 21.261111, lng: 75.183889, state: "Maharashtra", history: "A significant tirth in Maharashtra." },
+            { id: 96, name: "Sammetshikar Parshvanath", location: "Madhuban, Jharkhand", lat: 25.023889, lng: 84.745833, state: "Jharkhand", history: "Located on Parasnath Hill where 20 Tirthankaras attained moksha. One of the most sacred Jain pilgrimage sites." },
+            { id: 97, name: "Samina Parshvanath", location: "Samina Kheda, Udaipur, Rajasthan", lat: 24.578056, lng: 73.720833, state: "Rajasthan", history: "Located in Udaipur region." },
+            { id: 98, name: "Chanda Parshvanath", location: "Udaipur, Rajasthan", lat: 24.573611, lng: 73.712222, state: "Rajasthan", history: "A tirth in the beautiful city of Udaipur." },
+            { id: 99, name: "Kareda Parshvanath", location: "Bhupalsagar, Chittorgarh, Rajasthan", lat: 24.873333, lng: 75.131667, state: "Rajasthan", history: "Located in Chittorgarh region." },
+            { id: 100, name: "Uvvasagaharam Parshvanath", location: "Durg, Chhattisgarh", lat: 21.185, lng: 81.286389, state: "Chhattisgarh", history: "An important tirth in Chhattisgarh." },
+            { id: 101, name: "Bhidbhanjan Parshvanath", location: "Kheda, Gujarat", lat: 22.755, lng: 72.626, state: "Gujarat", history: "A tirth dedicated to removing fears." },
+            { id: 102, name: "Dudhhari Parshvanath", location: "Deesa, Gujarat", lat: 24.168056, lng: 72.366667, state: "Gujarat", history: "Located in Deesa with traditional significance." },
+            { id: 103, name: "Kankan Parshvanath", location: "Patan, Gujarat", lat: 23.842, lng: 72.127, state: "Gujarat", history: "A tirth in Patan district." },
+            { id: 104, name: "Taankala Parshvanath", location: "Patan, Gujarat", lat: 23.843, lng: 72.128, state: "Gujarat", history: "Located in Patan." },
+            { id: 105, name: "Mahadeva Parshvanath", location: "Patan, Gujarat", lat: 23.844, lng: 72.129, state: "Gujarat", history: "A tirth in Patan region." },
+            { id: 106, name: "Dhingadmal Parshvanath", location: "Patan, Gujarat", lat: 23.845, lng: 72.130, state: "Gujarat", history: "Located in historic Patan." },
+            { id: 107, name: "Charup Shamala Parshvanath", location: "Charup, Patan, Gujarat", lat: 23.56, lng: 72.04, state: "Gujarat", history: "A significant tirth in Charup." },
+            { id: 108, name: "Chanasma Jain Parshvanath", location: "Chanasma, Patan, Gujarat", lat: 23.667, lng: 72.417, state: "Gujarat", history: "Located in Chanasma." }
+        ];
+
+        // State for tracking visited tirths
+        let visitedTirths = new Set(JSON.parse(localStorage.getItem('visitedTirths') || '[]'));
+        let map;
+        let markers = {};
+        let currentSelectedId = null;
+
+        // Initialize map
+        function initMap() {
+            map = L.map('map').setView([22.5, 75.5], 6);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+
+            tirths.forEach(tirth => {
+                const icon = L.divIcon({
+                    html: `<div class="map-marker-icon ${visitedTirths.has(tirth.id) ? 'visited' : ''}" data-id="${tirth.id}">📍</div>`,
+                    className: '',
+                    iconSize: [28, 28]
+                });
+
+                const marker = L.marker([tirth.lat, tirth.lng], { icon }).addTo(map);
+                markers[tirth.id] = marker;
+
+                marker.on('click', () => selectTirth(tirth.id));
+
+                const popupContent = `
+                    <div class="popup-content">
+                        <div class="popup-header">${tirth.name}</div>
+                        <div class="popup-body">
+                            <strong>${tirth.location}</strong><br>
+                            State: ${tirth.state}
+                            <div class="popup-history">
+                                <h4>History & Details:</h4>
+                                ${tirth.history}
+                            </div>
+                            <button class="popup-button ${visitedTirths.has(tirth.id) ? 'visited' : ''}" onclick="toggleVisited(${tirth.id})">
+                                ${visitedTirths.has(tirth.id) ? '✓ Visited' : 'Mark as Visited'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                marker.bindPopup(popupContent);
+            });
+        }
+
+        // Select tirth
+        function selectTirth(id) {
+            currentSelectedId = id;
+            updateListView();
+            const tirth = tirths.find(t => t.id === id);
+            map.setView([tirth.lat, tirth.lng], 10);
+        }
+
+        // Toggle visited status
+        function toggleVisited(id) {
+            if (visitedTirths.has(id)) {
+                visitedTirths.delete(id);
+            } else {
+                visitedTirths.add(id);
+            }
+            saveVisitedTirths();
+            updateUI();
+            updateMarker(id);
+        }
+
+        // Update marker icon
+        function updateMarker(id) {
+            if (markers[id]) {
+                const tirth = tirths.find(t => t.id === id);
+                const icon = L.divIcon({
+                    html: `<div class="map-marker-icon ${visitedTirths.has(id) ? 'visited' : ''}" data-id="${id}">📍</div>`,
+                    className: '',
+                    iconSize: [28, 28]
+                });
+                markers[id].setIcon(icon);
+            }
+        }
+
+        // Update all UI
+        function updateUI() {
+            updateStats();
+            updateListView();
+        }
+
+        // Update stats
+        function updateStats() {
+            const visitedCount = visitedTirths.size;
+            const remainingCount = 108 - visitedCount;
+            document.getElementById('visitedCount').textContent = visitedCount;
+            document.getElementById('remainingCount').textContent = remainingCount;
+            const percentage = (visitedCount / 108) * 100;
+            document.getElementById('progressFill').style.width = percentage + '%';
+        }
+
+        // Update list view
+        function updateListView() {
+            const searchTerm = document.getElementById('searchBox').value.toLowerCase();
+            const tirthList = document.getElementById('tirthList');
+            tirthList.innerHTML = '';
+
+            const filteredTirths = tirths.filter(t =>
+                t.name.toLowerCase().includes(searchTerm) ||
+                t.location.toLowerCase().includes(searchTerm) ||
+                t.state.toLowerCase().includes(searchTerm)
+            );
+
+            filteredTirths.forEach(tirth => {
+                const item = document.createElement('div');
+                item.className = `tirth-item ${visitedTirths.has(tirth.id) ? 'visited' : ''} ${currentSelectedId === tirth.id ? 'active' : ''}`;
+                item.onclick = () => selectTirth(tirth.id);
+
+                const checkbox = visitedTirths.has(tirth.id) ? '✓' : '○';
+                item.innerHTML = `
+                    <span class="checkbox">${checkbox}</span>
+                    <div class="tirth-name">${tirth.name}</div>
+                    <div class="tirth-location">${tirth.location}</div>
+                `;
+
+                item.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    toggleVisited(tirth.id);
+                });
+
+                tirthList.appendChild(item);
+            });
+        }
+
+        // Save visited tirths
+        function saveVisitedTirths() {
+            localStorage.setItem('visitedTirths', JSON.stringify(Array.from(visitedTirths)));
+        }
+
+        // Clear all
+        document.getElementById('clearAllBtn').addEventListener('click', () => {
+            if (confirm('Clear all visited marks? This cannot be undone.')) {
+                visitedTirths.clear();
+                saveVisitedTirths();
+                updateUI();
+                tirths.forEach(t => updateMarker(t.id));
+            }
+        });
+
+        // Search
+        document.getElementById('searchBox').addEventListener('input', updateListView);
+
+        // Initialize
+        initMap();
+        updateUI();
+    </script>
+</body>
+</html>
